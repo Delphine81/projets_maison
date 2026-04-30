@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🏠 Ma Maison de Rêve</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #fefaf4; min-height: 100vh; }
+    #app { max-width: 480px; margin: 0 auto; min-height: 100vh; position: relative; }
+
+    /* Header */
+    .header { background: linear-gradient(135deg,#3d2b1a,#5a3e25); padding: 14px 20px 10px; position: sticky; top: 0; z-index: 50; }
+    .header h1 { color: #f5d98b; font-family: Georgia, serif; font-size: 19px; font-weight: 700; }
+    .header p  { color: rgba(245,217,139,0.5); font-size: 11px; margin-top: 2px; }
+
+    /* Nav */
+    .nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; background: #fff; border-top: 1px solid #ece4d8; display: flex; z-index: 50; }
+    .nav button { flex: 1; padding: 10px 0 8px; background: none; border: none; cursor: pointer; font-family: inherit; border-top: 3px solid transparent; transition: border-color 0.15s; }
+    .nav button.active { border-top-color: #c9973d; }
+    .nav button .icon { font-size: 18px; display: block; }
+    .nav button .lbl  { font-size: 10px; font-weight: 600; color: #b8a898; margin-top: 1px; display: block; }
+    .nav button.active .lbl { color: #c9973d; }
+
+    /* Content */
+    .tab { display: none; padding-bottom: 80px; }
+    .tab.active { display: block; }
+
+    /* Section tirelire */
+    .tirelire-header { display: flex; flex-direction: column; align-items: center; padding: 18px 0 10px; background: linear-gradient(180deg,#fdf6e8,#fefaf4); }
+    .objectif-label { font-size: 12px; color: #9a7a5a; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 2px; }
+    .objectif-value { font-size: 34px; font-weight: 700; color: #3d2b1a; font-family: Georgia, serif; line-height: 1; margin-bottom: 14px; }
+    .pct-line  { font-size: 22px; font-weight: 700; color: #3d9970; font-family: Georgia, serif; margin-top: 6px; }
+    .pct-line span { font-size: 13px; color: #9a7a5a; font-weight: 400; margin-left: 8px; }
+    .reste-line { font-size: 12px; color: #b8a898; margin-top: 3px; }
+    .reste-line strong { color: #c9973d; }
+
+    /* Carte saisie */
+    .card { background: #fff; border-radius: 14px; border: 1.5px solid #ece4d8; padding: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); margin: 14px 16px 0; }
+    .toggle { display: flex; background: #f5ede0; border-radius: 10px; padding: 3px; margin-bottom: 12px; }
+    .toggle button { flex: 1; padding: 7px 0; border-radius: 8px; border: none; cursor: pointer; font-weight: 700; font-size: 13px; font-family: inherit; background: transparent; color: #b8a898; transition: all 0.15s; }
+    .toggle button.active { background: #fff; color: #3d2b1a; box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+    .row { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
+    .field { display: flex; flex-direction: column; }
+    .field label { font-size: 10px; font-weight: 600; color: #9a7a5a; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 3px; }
+    .field input, .field select, .field textarea {
+      padding: 9px 10px; border-radius: 8px; border: 1.5px solid #e0d0bc;
+      background: #fffdf8; font-size: 13px; color: #3d2b1a; outline: none; font-family: inherit; width: 100%;
+    }
+    .field input[type=number] { font-size: 15px; font-weight: 700; }
+    .field-sm { flex: 0 0 88px; }
+    .field-lg { flex: 1; min-width: 90px; }
+    .field-full { flex: 1 1 100%; margin-top: 10px; }
+    .btn-plus { padding: 9px 16px; border-radius: 8px; border: none; cursor: pointer; font-weight: 700; font-size: 20px; color: #fff; line-height: 1; flex-shrink: 0; align-self: flex-end; }
+    .btn-plus.versement { background: linear-gradient(135deg,#3d9970,#27ae60); }
+    .btn-plus.depense   { background: linear-gradient(135deg,#c9973d,#a07820); }
+    .btn-plus:disabled  { opacity: 0.4; cursor: not-allowed; }
+
+    /* Alert */
+    .alert { background: #fff3cd; border: 1.5px solid #f0b429; border-radius: 10px; padding: 10px 14px; margin-top: 10px; display: flex; gap: 8px; align-items: flex-start; }
+    .alert span { font-size: 13px; color: #7a5c00; flex: 1; }
+    .alert button { background: none; border: none; cursor: pointer; color: #b8a030; font-size: 16px; line-height: 1; flex-shrink: 0; }
+
+    /* Répartition */
+    .section { padding: 18px 16px 0; }
+    .section h3 { font-family: Georgia, serif; color: #3d2b1a; font-size: 15px; margin-bottom: 11px; }
+    .proj-card { background: #fff; border-radius: 12px; padding: 11px 14px; margin-bottom: 9px; border: 1.5px solid #ece4d8; }
+    .proj-row  { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .proj-name { font-weight: 600; font-size: 13px; color: #3d2b1a; }
+    .proj-amt  { font-size: 12px; color: #9a7a5a; flex-shrink: 0; }
+    .badge { width: 20px; height: 20px; border-radius: 50%; background: linear-gradient(135deg,#c9973d,#a07820); color: #fff; font-size: 10px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; margin-right: 8px; }
+    .bar-bg { background: #f0ebe4; border-radius: 6px; height: 7px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 6px; background: linear-gradient(90deg,#c9973d,#f0b429); transition: width 0.5s; }
+    .bar-fill.full { background: linear-gradient(90deg,#3d9970,#27ae60); }
+    .dep-line { font-size: 11px; color: #c0392b; margin-top: 3px; }
+
+    /* Projets */
+    .proj-list-card { background: #fff; border-radius: 14px; margin-bottom: 10px; border: 1.5px solid #ece4d8; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+    .proj-list-inner { padding: 13px 14px; }
+    .proj-list-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .proj-list-left { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+    .proj-list-title { font-weight: 700; font-size: 14px; color: #3d2b1a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .proj-list-sub   { font-size: 12px; color: #9a7a5a; }
+    .arrows { display: flex; flex-direction: column; gap: 1px; flex-shrink: 0; }
+    .arrows button { background: none; border: none; cursor: pointer; font-size: 11px; color: #c9973d; line-height: 1; padding: 1px 2px; }
+    .arrows button:disabled { color: #ddd; cursor: default; }
+    .btn-actions { display: flex; gap: 5px; flex-shrink: 0; }
+    .btn-icon { border-radius: 7px; padding: 4px 8px; cursor: pointer; font-size: 13px; border: 1px solid; }
+    .btn-edit { background: #f0e8d8; border-color: #d4c4a8; }
+    .btn-del  { background: #fee2e2; border-color: #f5c6c6; }
+    .proj-alloc { font-size: 11px; color: #9a7a5a; margin-top: 3px; }
+
+    /* Détail projet dépliable */
+    .proj-detail { padding: 0 14px 14px; border-top: 1px solid #f0ebe4; }
+    .detail-label { font-size: 11px; font-weight: 600; color: #7a5c3a; text-transform: uppercase; letter-spacing: 0.05em; margin: 10px 0 5px; }
+    .source-row { display: flex; justify-content: space-between; align-items: center; background: #fdf6e8; border-radius: 6px; padding: 5px 10px; margin-bottom: 4px; font-size: 13px; }
+    .source-row span { color: #5a4030; }
+    .source-row button { background: none; border: none; cursor: pointer; color: #c0392b; font-size: 15px; }
+    .source-add { display: flex; gap: 7px; margin-top: 5px; }
+    .source-add input { flex: 1; padding: 6px 9px; border-radius: 7px; border: 1.5px solid #e0d0bc; background: #fffdf8; font-size: 12px; outline: none; font-family: inherit; }
+    .source-add button { padding: 6px 12px; border-radius: 7px; background: linear-gradient(135deg,#c9973d,#a07820); color: #fff; border: none; cursor: pointer; font-weight: 700; font-size: 14px; }
+    .dep-row { display: flex; justify-content: space-between; background: #fff5f5; border-radius: 6px; padding: 5px 10px; margin-bottom: 4px; font-size: 13px; }
+    .dep-row span { color: #5a4030; }
+    .dep-row strong { color: #c0392b; }
+
+    /* Historique */
+    .hist-summary { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+    .hist-card { border-radius: 12px; padding: 12px 14px; }
+    .hist-card.green { background: #f0faf4; border: 1.5px solid #b6e0c8; }
+    .hist-card.red   { background: #fff5f5; border: 1.5px solid #f5c6c6; }
+    .hist-card .lbl  { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 2px; }
+    .hist-card.green .lbl { color: #5a9a72; }
+    .hist-card.red   .lbl { color: #c0392b; }
+    .hist-card .val  { font-size: 20px; font-weight: 700; font-family: Georgia, serif; }
+    .hist-card.green .val { color: #27ae60; }
+    .hist-card.red   .val { color: #c0392b; }
+    .hist-entry { background: #fff; border-radius: 12px; margin-bottom: 8px; border: 1.5px solid #ece4d8; overflow: hidden; }
+    .hist-entry.editing { border-color: #c9973d; }
+    .hist-row  { display: flex; align-items: center; gap: 10px; padding: 11px 12px; }
+    .hist-icon { font-size: 18px; flex-shrink: 0; }
+    .hist-info { flex: 1; min-width: 0; }
+    .hist-info .name { font-size: 13px; font-weight: 600; color: #3d2b1a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hist-info .sub  { font-size: 11px; color: #b8a898; }
+    .hist-amount { font-size: 15px; font-weight: 700; flex-shrink: 0; }
+    .hist-amount.plus { color: #27ae60; }
+    .hist-amount.minus { color: #c0392b; }
+    .btn-edit-hist { background: #f0e8d8; border: 1px solid #d4c4a8; border-radius: 6px; cursor: pointer; color: #c9973d; font-size: 13px; padding: 3px 7px; flex-shrink: 0; }
+    .btn-edit-hist.active { background: #fdf6e8; border-color: #c9973d; }
+    .btn-del-hist { background: #fee2e2; border: 1px solid #f5c6c6; border-radius: 6px; cursor: pointer; color: #c0392b; font-size: 13px; padding: 3px 7px; flex-shrink: 0; }
+    .edit-form { padding: 12px 14px; border-top: 1px solid #f5e8d0; background: #fffdf8; }
+    .edit-form .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
+    .edit-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
+
+    /* Boutons génériques */
+    .btn { padding: 10px 20px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; border: none; font-family: inherit; line-height: 1.4; }
+    .btn-sm { padding: 5px 12px; font-size: 12px; border-radius: 8px; font-weight: 600; cursor: pointer; font-family: inherit; }
+    .btn-primary   { background: linear-gradient(135deg,#c9973d,#a07820); color: #fff; border: none; }
+    .btn-secondary { background: #f0e8d8; color: #7a5c3a; border: 1.5px solid #d4c4a8; }
+    .btn-success   { background: linear-gradient(135deg,#3d9970,#27ae60); color: #fff; border: none; }
+    .btn:disabled, .btn-sm:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Modal */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 100; display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .modal-box { background: #fefaf4; border-radius: 16px; padding: 24px; width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .modal-header h3 { color: #3d2b1a; font-family: Georgia, serif; font-size: 18px; }
+    .modal-header button { background: none; border: none; font-size: 22px; cursor: pointer; color: #999; }
+    .modal-field { margin-bottom: 14px; }
+    .modal-field label { display: block; font-size: 12px; font-weight: 600; color: #7a5c3a; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.05em; }
+    .modal-field input, .modal-field select, .modal-field textarea {
+      width: 100%; padding: 10px 12px; border-radius: 8px; border: 1.5px solid #e0d0bc;
+      background: #fffdf8; font-size: 14px; color: #3d2b1a; outline: none; font-family: inherit;
+    }
+    .modal-field textarea { min-height: 70px; resize: vertical; }
+    .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+
+    /* Section header */
+    .page-header { display: flex; justify-content: space-between; align-items: center; padding: 16px 16px 14px; }
+    .page-header h2 { font-family: Georgia, serif; color: #3d2b1a; font-size: 18px; }
+    .section-label { font-size: 11px; font-weight: 600; color: #b8a898; text-transform: uppercase; letter-spacing: 0.1em; margin: 18px 16px 8px; }
+    .empty { text-align: center; color: #b8a898; padding: 40px 0; font-size: 13px; }
+    .pad16 { padding: 0 16px; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div class="header">
+    <h1>🏠 Ma Maison de Rêve</h1>
+    <p>Épargne &amp; projets maison</p>
+  </div>
+
+  <div id="tab-tirelire" class="tab active"></div>
+  <div id="tab-projets"  class="tab"></div>
+  <div id="tab-historique" class="tab"></div>
+
+  <nav class="nav">
+    <button class="active" onclick="showTab(0,this)"><span class="icon">🏺</span><span class="lbl">Tirelire</span></button>
+    <button onclick="showTab(1,this)"><span class="icon">🔨</span><span class="lbl">Projets</span></button>
+    <button onclick="showTab(2,this)"><span class="icon">📋</span><span class="lbl">Historique</span></button>
+  </nav>
+</div>
+
+<script>
+const STORAGE_KEY = "maison_tirelire_v5";
+const defaultProjects = [
+  {id:1,name:"Redécorer le salon",budget:1200,notes:"Nouvelle peinture, coussins, étagères",sources:["Leroy Merlin : 400 €","Artisan devis : 600 €"],depenses:[],priority:1,status:"actif"},
+  {id:2,name:"Établi dans le garage",budget:800,notes:"Bois + établi sur mesure",sources:["IKEA : 300 €","Sur mesure artisan : 700 €"],depenses:[],priority:2,status:"actif"},
+  {id:3,name:"Refaire la cuisine",budget:4500,notes:"Plan de travail + crédence + peinture",sources:["Devis cuisiniste : 4 200 €","IKEA : 3 500 €"],depenses:[],priority:3,status:"actif"},
+];
+
+let state = {projects:[], versements:[]};
+
+function loadData(){
+  try{const r=localStorage.getItem(STORAGE_KEY);if(r)return JSON.parse(r);}catch{}
+  return {projects:JSON.parse(JSON.stringify(defaultProjects)),versements:[]};
+}
+function saveData(){
+  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}catch{}
+}
+function fmt(n){return n.toLocaleString("fr-FR");}
+function today(){return new Date().toLocaleDateString("fr-FR");}
+
+function computeRepartition(){
+  const actifs=[...state.projects].filter(p=>p.status==="actif").sort((a,b)=>a.priority-b.priority);
+  let reste=Math.max(0,totalEpargne());
+  const r={};
+  for(const p of actifs){
+    const dep=p.depenses.reduce((s,d)=>s+d.montant,0);
+    const needed=Math.max(0,p.budget-dep);
+    const alloc=Math.min(reste,needed);
+    r[p.id]={allocated:alloc,depTotal:dep,needed,pct:needed>0?(alloc/needed)*100:100};
+    reste=Math.max(0,reste-alloc);
+  }
+  return r;
+}
+function totalEpargne(){
+  const v=state.versements.filter(x=>x.type==="versement").reduce((s,x)=>s+x.montant,0);
+  const d=state.versements.filter(x=>x.type==="depense").reduce((s,x)=>s+x.montant,0);
+  return v-d;
+}
+function totalObjectif(){
+  return state.projects.filter(p=>p.status==="actif").reduce((s,p)=>{
+    const dep=p.depenses.reduce((a,d)=>a+d.montant,0);
+    return s+p.budget-dep;
+  },0);
+}
+
+// ── SVG Bocal ──────────────────────────────────────────────────
+function buildBocal(pct, montant){
+  const c=Math.min(Math.max(pct,0),100);
+  const jarTop=22,jarBottom=238,jarH=jarBottom-jarTop;
+  const fillH=(c/100)*jarH;
+  const fillY=jarBottom-fillH;
+  const col =c<30?"#a8d8be":c<60?"#5bb58a":c<90?"#2e9e6a":"#1a8a50";
+  const colL=c<30?"#c4ecd6":c<60?"#82ccaa":c<90?"#52c28a":"#3db870";
+  const textY=c>10?Math.max(fillY+24,130):155;
+  const textColor=c>45?"#fff":"#2e7a50";
+  const markers=[25,50,75,100].map(m=>{
+    const my=jarBottom-(m/100)*jarH;
+    const reached=c>=m;
+    return `<g>
+      <line x1="167" y1="${my}" x2="176" y2="${my}" stroke="${reached?"#2e9e6a":"rgba(120,160,120,0.4)"}" stroke-width="${reached?2:1.5}"/>
+      <text x="178" y="${my+4}" font-size="9" fill="${reached?"#2e9e6a":"rgba(120,160,120,0.5)"}" font-family="monospace" font-weight="${reached?"bold":"normal"}">${m}%</text>
+    </g>`;
+  }).join("");
+  return `<svg width="180" height="290" viewBox="0 0 180 290" style="overflow:visible">
+    <defs>
+      <clipPath id="jc5"><path d="M 28 22 Q 26 14 34 10 L 146 10 Q 154 14 152 22 Q 165 45 167 115 Q 170 178 162 222 Q 156 242 90 244 Q 24 242 18 222 Q 10 178 13 115 Q 15 45 28 22 Z"/></clipPath>
+      <linearGradient id="fg5" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="${col}"/><stop offset="40%" stop-color="${colL}"/><stop offset="100%" stop-color="${col}"/>
+      </linearGradient>
+      <linearGradient id="gs5" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="rgba(255,255,255,0.22)"/><stop offset="45%" stop-color="rgba(255,255,255,0.04)"/><stop offset="100%" stop-color="rgba(255,255,255,0.08)"/>
+      </linearGradient>
+    </defs>
+    <path d="M 28 22 Q 26 14 34 10 L 146 10 Q 154 14 152 22 Q 165 45 167 115 Q 170 178 162 222 Q 156 242 90 244 Q 24 242 18 222 Q 10 178 13 115 Q 15 45 28 22 Z" fill="rgba(210,235,255,0.15)" stroke="rgba(160,205,240,0.55)" stroke-width="2"/>
+    <g clip-path="url(#jc5)">
+      ${c>0?`<rect x="0" y="${fillY}" width="180" height="${fillH+10}" fill="url(#fg5)" opacity="0.82"/>`:""}
+      <rect x="20" y="10" width="16" height="234" rx="8" fill="url(#gs5)"/>
+    </g>
+    <text x="90" y="${textY}" text-anchor="middle" font-size="17" font-weight="800" font-family="Georgia, serif" fill="${textColor}">${fmt(montant)} €</text>
+    <rect x="18" y="4" width="144" height="10" rx="5" fill="#c9973d" stroke="#a07820" stroke-width="1.5"/>
+    <rect x="62" y="0" width="56" height="8" rx="4" fill="#b8862c" stroke="#916a18" stroke-width="1.5"/>
+    ${markers}
+  </svg>`;
+}
+
+// ── RENDER TIRELIRE ────────────────────────────────────────────
+function renderTirelire(){
+  const ep=totalEpargne(), obj=totalObjectif();
+  const pct=obj>0?Math.min((ep/obj)*100,100):0;
+  const repart=computeRepartition();
+  const actifs=state.projects.filter(p=>p.status==="actif").sort((a,b)=>a.priority-b.priority);
+  const reste=Math.max(0,obj-ep);
+
+  const projRows=actifs.map((p,i)=>{
+    const r=repart[p.id]||{allocated:0,needed:p.budget,depTotal:0};
+    const ppct=r.needed>0?Math.min((r.allocated/r.needed)*100,100):100;
+    return `<div class="proj-card">
+      <div class="proj-row">
+        <div style="display:flex;align-items:center">
+          <span class="badge">${i+1}</span>
+          <span class="proj-name">${esc(p.name)}</span>
+        </div>
+        <span class="proj-amt">${fmt(r.allocated)} / ${fmt(p.budget-r.depTotal)} €</span>
+      </div>
+      <div class="bar-bg"><div class="bar-fill${ppct>=100?" full":""}" style="width:${ppct}%"></div></div>
+      ${r.depTotal>0?`<div class="dep-line">🔨 ${fmt(r.depTotal)} € dépensés</div>`:""}
+    </div>`;
+  }).join("");
+
+  const projOptions=actifs.map(p=>`<option value="${p.id}">${p.priority}. ${esc(p.name)}</option>`).join("");
+
+  document.getElementById("tab-tirelire").innerHTML=`
+    <div class="tirelire-header">
+      <div style="text-align:center">
+        <div class="objectif-label">Objectif total</div>
+        <div class="objectif-value">${fmt(obj)} €</div>
+      </div>
+      <div id="bocal-svg">${buildBocal(pct,ep)}</div>
+      <div class="pct-line">${pct.toFixed(0)} %<span>de l'objectif atteint</span></div>
+      <div class="reste-line">Reste à économiser : <strong>${fmt(reste)} €</strong></div>
+    </div>
+
+    <div class="card">
+      <div class="toggle">
+        <button id="btn-toggle-v" class="active" onclick="setType('versement')">💰 Épargne</button>
+        <button id="btn-toggle-d" onclick="setType('depense')">🔨 Dépense</button>
+      </div>
+      <div class="row">
+        <div class="field field-sm">
+          <label>Montant €</label>
+          <input type="number" id="inp-montant" placeholder="0" oninput="clearAlert()" onkeydown="if(event.key==='Enter')doAjout()"/>
+        </div>
+        <div class="field field-lg">
+          <label id="lbl-desc">Description</label>
+          <input type="text" id="inp-label" placeholder="prime, virement…" onkeydown="if(event.key==='Enter')doAjout()"/>
+        </div>
+        <button class="btn-plus versement" id="btn-ajout" onclick="doAjout()">＋</button>
+      </div>
+      <div class="field field-full" id="projet-field" style="display:none">
+        <label>Projet concerné</label>
+        <select id="inp-projet" onchange="clearAlert()">
+          <option value="">-- Choisir un projet --</option>
+          ${projOptions}
+        </select>
+      </div>
+      <div id="alert-zone"></div>
+    </div>
+
+    <div class="section">
+      <h3>Répartition sur mes projets</h3>
+      ${projRows||'<p style="color:#b8a898;font-size:13px">Aucun projet actif.</p>'}
+    </div>`;
+}
+
+let currentType="versement";
+function setType(t){
+  currentType=t;
+  document.getElementById("btn-toggle-v").className=t==="versement"?"active":"";
+  document.getElementById("btn-toggle-d").className=t==="depense"?"active":"";
+  document.getElementById("lbl-desc").textContent=t==="versement"?"Description":"Objet de la dépense";
+  document.getElementById("inp-label").placeholder=t==="versement"?"prime, virement…":"ex : peinture salon…";
+  document.getElementById("projet-field").style.display=t==="depense"?"block":"none";
+  const btn=document.getElementById("btn-ajout");
+  btn.className=`btn-plus ${t}`;
+  clearAlert();
+}
+function clearAlert(){ const z=document.getElementById("alert-zone"); if(z)z.innerHTML=""; }
+function showAlert(msg){
+  const z=document.getElementById("alert-zone");
+  if(z)z.innerHTML=`<div class="alert"><span>⚠️</span><span>${esc(msg)}</span><button onclick="clearAlert()">×</button></div>`;
+}
+
+function doAjout(){
+  const m=parseFloat(document.getElementById("inp-montant").value);
+  const lbl=(document.getElementById("inp-label").value||"").trim();
+  if(!m||m<=0)return;
+  const ep=totalEpargne();
+  const repart=computeRepartition();
+
+  if(currentType==="depense"){
+    const pid=parseInt(document.getElementById("inp-projet").value);
+    if(!pid){showAlert("Veuillez choisir un projet.");return;}
+    const proj=state.projects.find(p=>p.id===pid);
+    const r=repart[pid]||{allocated:0};
+    if(m>ep){showAlert(`Solde tirelire insuffisant : tu as ${fmt(ep)} € disponibles.`);return;}
+    if(proj){
+      const depTot=proj.depenses.reduce((s,d)=>s+d.montant,0);
+      const reste=proj.budget-depTot;
+      if(m>reste){showAlert(`Budget restant de "${proj.name}" : ${fmt(reste)} €. Tu ne peux pas dépenser ${fmt(m)} €.`);return;}
+    }
+    if(m>r.allocated){showAlert(`Seulement ${fmt(r.allocated)} € sont alloués à "${proj?.name}" dans ta tirelire. Épargne davantage avant de dépenser cette somme.`);return;}
+    const entry={id:Date.now(),type:"depense",montant:m,label:lbl||"Dépense",date:today(),projetId:pid};
+    state.versements.push(entry);
+    state.projects=state.projects.map(p=>p.id===pid?{...p,depenses:[...p.depenses,{id:entry.id,montant:m,label:entry.label,date:entry.date}]}:p);
+  } else {
+    state.versements.push({id:Date.now(),type:"versement",montant:m,label:lbl||"Épargne",date:today()});
+  }
+  saveData(); renderAll();
+}
+
+// ── RENDER PROJETS ─────────────────────────────────────────────
+function renderProjets(){
+  const ep=totalEpargne();
+  const repart=computeRepartition();
+  const actifs=[...state.projects].filter(p=>p.status==="actif").sort((a,b)=>a.priority-b.priority);
+  const autres=[...state.projects].filter(p=>p.status!=="actif").sort((a,b)=>a.priority-b.priority);
+
+  function projCard(p,idx,arr,isActif){
+    const r=repart[p.id]||{allocated:0,needed:p.budget,depTotal:0};
+    const ppct=r.needed>0?Math.min((r.allocated/r.needed)*100,100):100;
+    const depTotal=p.depenses.reduce((s,d)=>s+d.montant,0);
+    return `<div class="proj-list-card" id="pcard-${p.id}">
+      <div class="proj-list-inner">
+        <div class="proj-list-row">
+          <div class="proj-list-left">
+            ${isActif?`<div class="arrows">
+              <button onclick="moveProj(${p.id},-1)" ${idx===0?"disabled":""}>▲</button>
+              <button onclick="moveProj(${p.id},1)" ${idx===arr.length-1?"disabled":""}>▼</button>
+            </div>
+            <span class="badge">${p.priority}</span>`:""}
+            <div style="flex:1;min-width:0">
+              <div class="proj-list-title">${esc(p.name)}</div>
+              <div class="proj-list-sub">${fmt(p.budget)} € estimé${depTotal>0?` · ${fmt(depTotal)} € dépensé · reste ${fmt(p.budget-depTotal)} €`:""}</div>
+            </div>
+          </div>
+          <div class="btn-actions">
+            <button class="btn-icon btn-edit" onclick="openEditProj(${p.id})">✏️</button>
+            <button class="btn-icon btn-del" onclick="delProj(${p.id})">🗑</button>
+          </div>
+        </div>
+        ${isActif?`<div style="margin-top:9px">
+          <div class="bar-bg"><div class="bar-fill${ppct>=100?" full":""}" style="width:${ppct}%"></div></div>
+          <div class="proj-alloc">${fmt(r.allocated)} € alloués (${ppct.toFixed(0)} %)</div>
+        </div>`:""}
+      </div>
+    </div>`;
+  }
+
+  document.getElementById("tab-projets").innerHTML=`
+    <div class="page-header">
+      <h2>Mes projets</h2>
+      <button class="btn btn-primary" onclick="openNewProj()">+ Nouveau</button>
+    </div>
+    <div class="pad16">
+      ${actifs.length===0?'<div class="empty">Aucun projet actif. Créez votre premier projet !</div>':""}
+      ${actifs.map((p,i)=>projCard(p,i,actifs,true)).join("")}
+      ${autres.length>0?`<div class="section-label">Terminés / en pause</div>${autres.map((p,i)=>projCard(p,i,autres,false)).join("")}`:""}
+    </div>
+    <div id="proj-modal-zone"></div>`;
+}
+
+function openNewProj(){
+  showProjModal(null);
+}
+function openEditProj(id){
+  const p=state.projects.find(x=>x.id===id);
+  if(p)showProjModal(p);
+}
+function showProjModal(p){
+  const zone=document.getElementById("proj-modal-zone");
+  zone.innerHTML=`<div class="modal-overlay" onclick="if(event.target===this)closeProjModal()">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>${p?"Modifier le projet":"Nouveau projet"}</h3>
+        <button onclick="closeProjModal()">×</button>
+      </div>
+      <div class="modal-field"><label>Nom du projet</label><input id="mf-name" value="${p?esc(p.name):""}" placeholder="ex : Refaire la cuisine"/></div>
+      <div class="modal-field"><label>Budget estimé (€)</label><input id="mf-budget" type="number" value="${p?p.budget:""}" placeholder="ex : 4500"/></div>
+      <div class="modal-field"><label>Notes</label><textarea id="mf-notes" placeholder="Décris ton projet, tes idées…">${p?esc(p.notes):""}</textarea></div>
+      <div class="modal-field"><label>Sources de chiffrage (une par ligne)</label><textarea id="mf-sources" placeholder="Leroy Merlin : 400 €&#10;Devis artisan : 600 €">${p?esc(p.sources.join("\n")):""}</textarea></div>
+      <div class="modal-field"><label>Statut</label>
+        <select id="mf-status">
+          <option value="actif" ${(!p||p.status==="actif")?"selected":""}>Actif</option>
+          <option value="pause" ${p&&p.status==="pause"?"selected":""}>En pause</option>
+          <option value="termine" ${p&&p.status==="termine"?"selected":""}>Terminé</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary btn-sm" onclick="closeProjModal()">Annuler</button>
+        <button class="btn btn-primary btn-sm" onclick="saveProjModal(${p?p.id:"null"})">Enregistrer</button>
+      </div>
+    </div>
+  </div>`;
+}
+function closeProjModal(){
+  const z=document.getElementById("proj-modal-zone");
+  if(z)z.innerHTML="";
+}
+function saveProjModal(id){
+  const name=document.getElementById("mf-name").value.trim();
+  const budget=parseFloat(document.getElementById("mf-budget").value);
+  if(!name||!budget)return;
+  const notes=document.getElementById("mf-notes").value.trim();
+  const sources=document.getElementById("mf-sources").value.split("\n").filter(Boolean);
+  const status=document.getElementById("mf-status").value;
+  if(id){
+    state.projects=state.projects.map(p=>p.id===id?{...p,name,budget,notes,sources,status}:p);
+  } else {
+    const maxP=state.projects.length>0?Math.max(...state.projects.map(p=>p.priority)):0;
+    state.projects.push({id:Date.now(),name,budget,notes,sources,depenses:[],priority:maxP+1,status});
+  }
+  saveData(); closeProjModal(); renderAll();
+}
+function delProj(id){
+  state.projects=state.projects.filter(p=>p.id!==id);
+  saveData(); renderAll();
+}
+function moveProj(id,dir){
+  const sorted=[...state.projects].sort((a,b)=>a.priority-b.priority);
+  const idx=sorted.findIndex(x=>x.id===id);
+  const swapIdx=idx+dir;
+  if(swapIdx<0||swapIdx>=sorted.length)return;
+  const a=sorted[idx], b=sorted[swapIdx];
+  state.projects=state.projects.map(p=>{
+    if(p.id===a.id)return{...p,priority:b.priority};
+    if(p.id===b.id)return{...p,priority:a.priority};
+    return p;
+  });
+  saveData(); renderAll();
+}
+
+// ── RENDER HISTORIQUE ──────────────────────────────────────────
+let editingHistId=null;
+
+function renderHistorique(){
+  const totalV=state.versements.filter(x=>x.type==="versement").reduce((s,x)=>s+x.montant,0);
+  const totalD=state.versements.filter(x=>x.type==="depense").reduce((s,x)=>s+x.montant,0);
+  const actifs=state.projects.filter(p=>p.status==="actif").sort((a,b)=>a.priority-b.priority);
+  const projOpts=actifs.map(p=>`<option value="${p.id}">${p.priority}. ${esc(p.name)}</option>`).join("");
+
+  const entries=[...state.versements].reverse().map(v=>{
+    const proj=v.projetId?state.projects.find(p=>p.id===v.projetId):null;
+    const isEditing=editingHistId===v.id;
+    return `<div class="hist-entry${isEditing?" editing":""}" id="hentry-${v.id}">
+      <div class="hist-row">
+        <span class="hist-icon">${v.type==="versement"?"💰":"🔨"}</span>
+        <div class="hist-info">
+          <div class="name">${esc(v.label)}</div>
+          <div class="sub">${v.date}${proj?` · ${esc(proj.name)}`:""}</div>
+        </div>
+        <span class="hist-amount ${v.type==="versement"?"plus":"minus"}">${v.type==="versement"?"+":"-"}${fmt(v.montant)} €</span>
+        <button class="btn-edit-hist${isEditing?" active":""}" onclick="toggleEditHist(${v.id})">✏️</button>
+        <button class="btn-del-hist" onclick="delHist(${v.id})">🗑</button>
+      </div>
+      ${isEditing?`<div class="edit-form">
+        <div class="row">
+          <div class="field" style="flex:0 0 88px">
+            <label>Montant €</label>
+            <input type="number" id="ef-montant-${v.id}" value="${v.montant}" oninput="clearEditAlert(${v.id})"/>
+          </div>
+          <div class="field" style="flex:1;min-width:90px">
+            <label>${v.type==="versement"?"Description":"Objet de la dépense"}</label>
+            <input type="text" id="ef-label-${v.id}" value="${esc(v.label)}"/>
+          </div>
+        </div>
+        ${v.type==="depense"?`<div class="field" style="margin-top:8px">
+          <label>Projet</label>
+          <select id="ef-projet-${v.id}" onchange="clearEditAlert(${v.id})">
+            ${actifs.map(p=>`<option value="${p.id}"${p.id===v.projetId?" selected":""}>${p.priority}. ${esc(p.name)}</option>`).join("")}
+          </select>
+        </div>`:""}
+        <div id="edit-alert-${v.id}"></div>
+        <div class="edit-actions">
+          <button class="btn-sm btn-secondary" onclick="cancelEditHist()">Annuler</button>
+          <button class="btn-sm btn-primary" onclick="saveEditHist(${v.id})">Enregistrer</button>
+        </div>
+      </div>`:""}
+    </div>`;
+  }).join("");
+
+  document.getElementById("tab-historique").innerHTML=`
+    <div style="padding:16px 16px 80px">
+      <h2 style="font-family:Georgia,serif;color:#3d2b1a;margin-bottom:12px;font-size:18px">Historique</h2>
+      <div class="hist-summary">
+        <div class="hist-card green"><div class="lbl">Total épargné</div><div class="val">+${fmt(totalV)} €</div></div>
+        <div class="hist-card red"><div class="lbl">Total dépensé</div><div class="val">-${fmt(totalD)} €</div></div>
+      </div>
+      ${state.versements.length===0?'<div class="empty">Aucune entrée pour l\'instant</div>':""}
+      ${entries}
+    </div>`;
+}
+
+function toggleEditHist(id){
+  editingHistId=editingHistId===id?null:id;
+  renderHistorique();
+}
+function cancelEditHist(){ editingHistId=null; renderHistorique(); }
+function clearEditAlert(id){ const z=document.getElementById(`edit-alert-${id}`); if(z)z.innerHTML=""; }
+function showEditAlert(id,msg){ const z=document.getElementById(`edit-alert-${id}`); if(z)z.innerHTML=`<div class="alert"><span>⚠️</span><span>${esc(msg)}</span><button onclick="clearEditAlert(${id})">×</button></div>`; }
+
+function epargneHors(excludeId){
+  const vs=state.versements.filter(x=>x.id!==excludeId);
+  return vs.filter(x=>x.type==="versement").reduce((s,x)=>s+x.montant,0)-vs.filter(x=>x.type==="depense").reduce((s,x)=>s+x.montant,0);
+}
+
+function saveEditHist(id){
+  const v=state.versements.find(x=>x.id===id);
+  if(!v)return;
+  const newM=parseFloat(document.getElementById(`ef-montant-${id}`).value);
+  const newL=(document.getElementById(`ef-label-${id}`).value||"").trim()||v.label;
+  if(!newM||newM<=0)return;
+
+  if(v.type==="depense"){
+    const selEl=document.getElementById(`ef-projet-${id}`);
+    const newPid=selEl?parseInt(selEl.value):v.projetId;
+    const proj=state.projects.find(p=>p.id===newPid);
+    const epSans=epargneHors(id);
+    if(newM>epSans){showEditAlert(id,`Solde tirelire disponible : ${fmt(epSans)} €.`);return;}
+    if(proj){
+      const depSans=proj.depenses.filter(d=>d.id!==id).reduce((s,d)=>s+d.montant,0);
+      const reste=proj.budget-depSans;
+      if(newM>reste){showEditAlert(id,`Budget restant de "${proj.name}" : ${fmt(reste)} €.`);return;}
+    }
+    // Vérif montant alloué
+    const vsSans=state.versements.filter(x=>x.id!==id);
+    const tVs=vsSans.filter(x=>x.type==="versement").reduce((s,x)=>s+x.montant,0);
+    const tDs=vsSans.filter(x=>x.type==="depense").reduce((s,x)=>s+x.montant,0);
+    const projSans=state.projects.map(p=>p.id===v.projetId?{...p,depenses:p.depenses.filter(d=>d.id!==id)}:p);
+    const rSans=computeRepartitionFrom(projSans,tVs-tDs);
+    const allocSans=rSans[newPid]?.allocated??0;
+    if(newM>allocSans){showEditAlert(id,`Seulement ${fmt(allocSans)} € alloués à "${proj?.name}". Montant trop élevé.`);return;}
+
+    state.versements=state.versements.map(x=>x.id!==id?x:{...x,montant:newM,label:newL,projetId:newPid});
+    state.projects=state.projects.map(p=>{
+      if(p.id===v.projetId){
+        const deps=p.depenses.filter(d=>d.id!==id);
+        return p.id===newPid?{...p,depenses:[...deps,{id,montant:newM,label:newL,date:v.date}]}:{...p,depenses:deps};
+      }
+      if(p.id===newPid&&newPid!==v.projetId)return{...p,depenses:[...p.depenses,{id,montant:newM,label:newL,date:v.date}]};
+      return p;
+    });
+  } else {
+    state.versements=state.versements.map(x=>x.id!==id?x:{...x,montant:newM,label:newL});
+  }
+  editingHistId=null; saveData(); renderAll();
+}
+
+function delHist(id){
+  const v=state.versements.find(x=>x.id===id);
+  if(!v)return;
+  state.versements=state.versements.filter(x=>x.id!==id);
+  if(v.type==="depense"&&v.projetId){
+    state.projects=state.projects.map(p=>p.id===v.projetId?{...p,depenses:p.depenses.filter(d=>d.id!==id)}:p);
+  }
+  if(editingHistId===id)editingHistId=null;
+  saveData(); renderAll();
+}
+
+function computeRepartitionFrom(projects,totalEp){
+  const actifs=[...projects].filter(p=>p.status==="actif").sort((a,b)=>a.priority-b.priority);
+  let reste=Math.max(0,totalEp);
+  const r={};
+  for(const p of actifs){
+    const dep=p.depenses.reduce((s,d)=>s+d.montant,0);
+    const needed=Math.max(0,p.budget-dep);
+    const alloc=Math.min(reste,needed);
+    r[p.id]={allocated:alloc,depTotal:dep,needed};
+    reste=Math.max(0,reste-alloc);
+  }
+  return r;
+}
+
+// ── TAB SWITCH ─────────────────────────────────────────────────
+const tabs=["tirelire","projets","historique"];
+function showTab(idx,btn){
+  tabs.forEach((t,i)=>{
+    document.getElementById("tab-"+t).className="tab"+(i===idx?" active":"");
+  });
+  document.querySelectorAll(".nav button").forEach((b,i)=>b.className=i===idx?"active":"");
+  renderTab(idx);
+}
+function renderTab(idx){
+  if(idx===0)renderTirelire();
+  else if(idx===1)renderProjets();
+  else renderHistorique();
+}
+function renderAll(){
+  // Re-render active tab
+  const active=tabs.findIndex((_,i)=>document.getElementById("tab-"+tabs[i]).classList.contains("active"));
+  renderTab(active>=0?active:0);
+}
+
+// Escape HTML
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+
+// ── INIT ───────────────────────────────────────────────────────
+const saved=loadData();
+state.projects=saved.projects||JSON.parse(JSON.stringify(defaultProjects));
+state.versements=saved.versements||[];
+renderTirelire();
+</script>
+</body>
+</html>
